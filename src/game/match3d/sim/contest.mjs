@@ -236,7 +236,7 @@ function headBall(w,p,b,contested=false){
  const f=w.flight;
  if(f&&f.type==='pass'&&f.s===p.s&&f.from!==p.id){
   if(w.teamStats?.[p.s])w.teamStats[p.s].passesOk++;
-  w.lastPassBy[p.s]={uid:f.fromUid,num:f.fromNum,toUid:p.uid,toId:p.id,t:w.t};
+  w.lastPassBy[p.s]={uid:f.fromUid,num:f.fromNum,name:f.fromName||w.names[f.from]||'',toUid:p.uid,toId:p.id,t:w.t};
   note(w,'complete',p,{from:f.from});
  }
  const isAerial = p.aceSkill === 'aerial_king';
@@ -313,7 +313,7 @@ function volleyShot(w,p,b){
  const f=w.flight;
  if(f&&f.type==='pass'&&f.s===p.s&&f.from!==p.id){
   if(w.teamStats?.[p.s])w.teamStats[p.s].passesOk++;
-  w.lastPassBy[p.s]={uid:f.fromUid,num:f.fromNum,toUid:p.uid,toId:p.id,t:w.t};
+  w.lastPassBy[p.s]={uid:f.fromUid,num:f.fromNum,name:f.fromName||w.names[f.from]||'',toUid:p.uid,toId:p.id,t:w.t};
   note(w,'complete',p,{from:f.from});
  }
  const isPoacher=p.aceSkill==='poacher';
@@ -373,7 +373,7 @@ function tryOneTouch(w,p,b,f,v,contested=false){
    if(w.rand()<shotProb){
     if(isFriendlyPass){
      if(w.teamStats?.[p.s])w.teamStats[p.s].passesOk++;
-     w.lastPassBy[p.s]={uid:f.fromUid,num:f.fromNum,toUid:p.uid,toId:p.id,t:w.t};
+     w.lastPassBy[p.s]={uid:f.fromUid,num:f.fromNum,name:f.fromName||w.names[f.from]||'',toUid:p.uid,toId:p.id,t:w.t};
      note(w,'complete',p,{from:f.from});
     }
     const farSign=w.teams[1-p.s][0].z>34?-1:1;
@@ -387,15 +387,22 @@ function tryOneTouch(w,p,b,f,v,contested=false){
   }
  }
  if(contested||!isFriendlyPass)return false;
- // 2. Pre-Scanned First-Time Pass (2-Ply Up-Back-Through / wall-pass / beating tight press) — scaled by cohesion & mental IQ!
+ // 2. Pre-Scanned First-Time Pass (2-Ply Up-Back-Through / wall-pass / beating tight press) — scaled by cohesion, pass & mental IQ!
  const { elite: cohElite } = getCohesion(w, p.s);
  const vp=passVisionProfile(p);
  const line=offLine(w,p.s);
+ const visionIQ = clamp(((p.pass || 5) * 0.45 + (p.mental || 5.5) * 0.55 - 3.8) / 5.2 + ((p.aceSkill === 'through_pass' || p.aceSkill === 'whipped_cross') ? 0.15 : 0), 0, 1);
+ const inBackAng = bearing(-b.vx, -b.vz);
  if (cohElite > 0.15 && f.planNextId && w.rand() < clamp(0.45 + 0.45 * cohElite, 0.45, 0.90)) {
   const r = w.by[f.planNextId];
   if (r && r !== p && r.i && !r.out && r.s === p.s) {
    const distR = gap(p, r);
-   if (distR >= 4.5 && distR <= 28.0 && depth(w, p.s, r.x) <= line + 1.0) {
+   const toRAng = bearing(r.x - p.x, r.z - p.z);
+   const angR = Math.abs(wrap(toRAng - p.yaw));
+   const isWallBackR = distR <= 13.5 && Math.abs(wrap(toRAng - inBackAng)) <= 1.05;
+   const eliteBlindR = visionIQ >= 0.72 && distR <= 14.0 && angR <= 2.15;
+   const canSeeR = angR <= (1.18 + visionIQ * 0.44) || isWallBackR || eliteBlindR;
+   if (canSeeR && distR >= 4.5 && distR <= 28.0 && depth(w, p.s, r.x) <= line + 1.0) {
     let blkR = false;
     for (const opp of w.teams[1 - p.s]) {
      if (opp.out) continue;
@@ -404,12 +411,12 @@ function tryOneTouch(w,p,b,f,v,contested=false){
     }
     const [, rSp] = nearest(w, 1 - p.s, r);
     if (!blkR && rSp >= 2.0) {
-     const etaR = clamp(distR / 15.0, 0.22, 1.25);
+     const etaR = clamp(distR / 13.5, 0.22, 1.35);
      const leadR = (r.job === 'break' || r.job === 'third-man') ? d * 1.8 : 0;
      const txR = clamp(r.x + r.vx * etaR * vp.leadSkill + leadR, 1, 104);
      const tzR = clamp(r.z + r.vz * etaR * vp.leadSkill, 1.4, 66.6);
      if (w.teamStats?.[p.s]) w.teamStats[p.s].passesOk++;
-     w.lastPassBy[p.s] = { uid: f.fromUid, num: f.fromNum, toUid: p.uid, toId: p.id, t: w.t };
+     w.lastPassBy[p.s] = { uid: f.fromUid, num: f.fromNum, name: f.fromName || w.names[f.from] || '', toUid: p.uid, toId: p.id, t: w.t };
      note(w, 'complete', p, { from: f.from });
      const okR = release(w, p, { type: 'pass', x: txR, z: tzR, to: r.id, loft: false, oneTouch: true, comboKind: 'up-back-through' });
      if (okR) { w.stats.oneTouch = (w.stats.oneTouch || 0) + 1; w.stats.upBackThrough = (w.stats.upBackThrough || 0) + 1; p.ready = w.t + 0.24; return true; }
@@ -429,17 +436,20 @@ function tryOneTouch(w,p,b,f,v,contested=false){
  const passProb=clamp((0.14+0.022*p.control+0.018*p.pass+0.036*ft+pressOneTouchBoost+(hasGiveGoRunner?0.14:0)+(order==='possession'?0.08:order==='counter'?0.06:0)-0.010*Math.max(0,v-14))*(underTightPress ? clamp(vp.oneTouchMult + 0.35, 0.48, 0.96) : vp.oneTouchMult),0.04,0.78);
  if(w.rand()>passProb)return false;
  const maxOneTouchDist=vp.tier==='rough'?14.5:vp.tier==='regular'?19.5:25.0;
- const preScanCone = underTightPress ? clamp(vp.oneTouchCone + 0.75 + mentalIQ * 0.65, 1.65, 2.75) : vp.oneTouchCone;
+ // V6.2.3 Attribute-Driven One-Touch FOV: players pass inside their real forward cone OR lay off back toward incoming ball; only high-vision playmakers pull off rare disguised blind flicks!
+ const baseOtCone = 0.88 + visionIQ * 0.54 + (underTightPress ? 0.12 : 0);
  let best=null,bestScore=-1e4;
  for(const q of w.teams[p.s]){
   const isGiveGo = q.job === 'give-and-go' || w.t < (q.giveGoUntil || 0);
   if(q===p||q.out||!q.i||(q.id===f.from&&!underTightPress&&!isGiveGo))continue;
   const dist=gap(p,q);if(dist<4.0||dist>maxOneTouchDist)continue;
   if(depth(w,p.s,q.x)>line+1.35)continue;
-  const ang=Math.abs(wrap(bearing(q.x-p.x,q.z-p.z)-p.yaw));
-  const attAng=Math.abs(wrap(bearing(q.x-p.x,q.z-p.z)-bearing(d,0)));
-  const effAng = underTightPress ? Math.min(ang, attAng + 0.25) : ang;
-  if(effAng>(isGiveGo?preScanCone+0.25:preScanCone))continue;
+  const toQAng=bearing(q.x-p.x,q.z-p.z);
+  const ang=Math.abs(wrap(toQAng-p.yaw));
+  const isWallBack = dist <= 13.5 && Math.abs(wrap(toQAng - inBackAng)) <= 1.05;
+  const isEliteBlindFlick = visionIQ >= 0.74 && dist <= 12.5 && ang <= 2.08;
+  const maxAng = isGiveGo ? baseOtCone + 0.18 : baseOtCone;
+  if(ang > maxAng && !isWallBack && !isEliteBlindFlick)continue;
   let blocked=false;
   for(const opp of w.teams[1-p.s]){
    if(opp.out)continue;
@@ -451,14 +461,15 @@ function tryOneTouch(w,p,b,f,v,contested=false){
   if(qSpace<(underTightPress ? 2.4 : 2.1))continue;
   const prog=d*(q.x-p.x);
   const wallLayoffBonus = (underTightPress && qSpace >= 3.2 && prog >= -10 && prog <= 6) ? 2.6 : 0;
-  const sc=prog*(underTightPress ? 0.14 : 0.24)+Math.min(qSpace,7)*0.56-effAng*0.72+wallLayoffBonus+(isGiveGo?4.2:q.job==='third-man'?3.4:q.job==='pocket'?2.2:q.job==='triangle'?1.8:0);
+  const blindPen = ang > maxAng ? (isWallBack ? 0.55 : 1.85) : 0;
+  const sc=prog*(underTightPress ? 0.14 : 0.24)+Math.min(qSpace,7)*0.56-ang*0.85-blindPen+wallLayoffBonus+(isGiveGo?4.2:q.job==='third-man'?3.4:q.job==='pocket'?2.2:q.job==='triangle'?1.8:0);
   if(sc>bestScore){bestScore=sc;best=q}
  }
  if(!best||bestScore<(underTightPress ? 0.85 : 1.25))return false;
- const eta=clamp(gap(p,best)/14.5,0.24,1.2);
+ const eta=clamp(gap(p,best)/13.2,0.24,1.3);
  const tx=clamp(best.x+best.vx*eta*vp.leadSkill,1,104),tz=clamp(best.z+best.vz*eta*vp.leadSkill,1.2,66.8);
  if(w.teamStats?.[p.s])w.teamStats[p.s].passesOk++;
- w.lastPassBy[p.s]={uid:f.fromUid,num:f.fromNum,toUid:p.uid,toId:p.id,t:w.t};
+ w.lastPassBy[p.s]={uid:f.fromUid,num:f.fromNum,name:f.fromName||w.names[f.from]||'',toUid:p.uid,toId:p.id,t:w.t};
  note(w,'complete',p,{from:f.from});
  const bestCombo = (best.job === 'give-and-go' || w.t < (best.giveGoUntil || 0)) ? 'give-and-go' : null;
  const ok=release(w,p,{type:'pass',x:tx,z:tz,to:best.id,loft:false,oneTouch:true,comboKind:bestCombo});
@@ -513,12 +524,18 @@ export function freeContact(w, ox = w.ball.x, oz = w.ball.z, oy = w.ball.y){
   const orderBlockAdj = (f && p.s !== f.s)
     ? (pOrd === 'defend' && pDefDepth < 32 ? 0.07 : pOrd === 'counter' && pDefDepth < 34 ? 0.04 : pOrd === 'attack' && pDefDepth < 60 ? -0.05 : 0)
     : 0;
-  // V6.2.2: Realistic swept-segment foot reach (friendly 0.86m, opp pass/shot 0.40-0.66m — zero foot tunneling while preserving fluent attacks!)
+  // V6.2.2 + V6.2.3: Swept-segment foot reach with realistic rear blind-spot awareness (facing ball = full reach; strictly behind back >112deg = body-clip reach only, scaled by defender anticipation!)
   const isOpp = Boolean(f && p.s !== f.s);
   const isOppShot = Boolean(isOpp && f.type === 'shot');
   const baseReach = isOppShot ? 0.48 : isOpp ? 0.48 : 0.86;
   const minReach = isOppShot ? 0.40 : isOpp ? 0.40 : 0.80;
-  const groundReach = clamp(baseReach + blockReachBonus + cornerScrumBlock + ironReach + slicePenalty + aceShotSlip + ftPassPen + orderBlockAdj, minReach, 0.88);
+  let groundReach = clamp(baseReach + blockReachBonus + cornerScrumBlock + ironReach + slicePenalty + aceShotSlip + ftPassPen + orderBlockAdj, minReach, 0.88);
+  const defBallAng = (isOpp && !inWallJump && d > 0.05) ? Math.abs(wrap(bearing(cx - p.x, cz - p.z) - p.yaw)) : 0;
+  const blindBackInter = Boolean(isOpp && !inWallJump && defBallAng > 1.95);
+  if (blindBackInter) {
+    const defAnticIQ = clamp((((p.mental || 5.5) + (p.def || 5.5)) * 0.5 - 4.0) / 5.0, 0, 1);
+    groundReach = Math.min(groundReach, 0.28 + defAnticIQ * 0.08 + (p.aceSkill === 'iron_wall' ? 0.04 : 0));
+  }
   const headCeiling = 1.88 + p.head * .038 + (isAerialKing ? 0.36 : 0) + (inWallJump ? 0.48 : 0);
   const isAerialHeaderH = !isOppShot && (h > 1.54 || (isAerialKing && h > 1.20 && depth(w, p.s, p.x) > 83));
   const aerialReach = isOppShot ? (inWallJump ? 0.72 : groundReach)
@@ -527,7 +544,7 @@ export function freeContact(w, ox = w.ball.x, oz = w.ball.z, oy = w.ball.y){
     : (inWallJump ? Math.max(groundReach, 0.68) : groundReach);
   if(h>headCeiling||d>aerialReach)continue;
   if(!p.i&&w.keeperTouch&&!(f?.s===p.s&&f.type==='pass')&&depth(w,p.s,p.x)<16.5&&Math.abs(p.z-34)<20.16)continue;
-  eligible.push({p,d,inWallJump})
+  eligible.push({p,d,inWallJump,blindBackInter})
  }
  if(!eligible.length)return;
  const contested = eligible.length > 1;
@@ -543,12 +560,12 @@ export function freeContact(w, ox = w.ball.x, oz = w.ball.z, oy = w.ball.y){
    const baseSkill = isAir
      ? (a.p.head * 1.15 + a.p.strength * 0.85 + a.p.control * 0.25)
      : (a.p.strength + a.p.control * 0.55);
-   a.power=baseSkill+(a.p.formTier||0)*.65+aerialBoost+crossAttLeap+ironBoost+lowBlockBoxBoost+w.rand()*8.5-a.d*2.8;
+   a.power=baseSkill+(a.p.formTier||0)*.65+aerialBoost+crossAttLeap+ironBoost+lowBlockBoxBoost+w.rand()*8.5-a.d*2.8-(a.blindBackInter?2.8:0);
   }
   eligible.sort((a,b)=>b.power-a.power);
   w.stats.ties=(w.stats.ties||0)+1
  }
- const {p,d,inWallJump}=eligible[0];
+ const {p,d,inWallJump,blindBackInter}=eligible[0];
  if(w.off?.has(p.id)&&w.offside){w.offside(w,p);return}
  const v=len(b.vx,b.vz);
  // V8.4-C.10 #20: Jumping free-kick wall physically blocks a direct FK shot off the wall!
@@ -597,9 +614,10 @@ export function freeContact(w, ox = w.ball.x, oz = w.ball.z, oy = w.ball.y){
   const oppBoxCrossCut = opposing && (f.cross || f.hit?.cross) && depth(w, p.s, b.x) < 22.0;
   const trapCoh = getCohesion(w, p.s);
   const cohTrapBonus = opposing ? (0.055 * trapCoh.elite - 0.040 * trapCoh.rust) : (0.030 * trapCoh.elite - 0.030 * trapCoh.rust);
-  // V6.2.2 Low-Tier Defender Differentiation: foot STILL intercepts (no ghosting!), but low-control defenders (<6.8) spill more deflections into live 2nd-ball scrambles!
+  // V6.2.2 Low-Tier Defender Differentiation + V6.2.3 Blind-Back Spill: unseen balls clipping heel/back bounce loose instead of magically sticking!
   const lowCtrlInterPen = opposing ? Math.max(0, 6.8 - (p.control || 5.5)) * 0.085 : 0;
-  const trap=clamp((opposing?0.965:0.985)+.050*p.control+formTrap+friendlyAceBonus+poacherTrapBonus+cohTrapBonus-lowCtrlInterPen-speedPen-(opposing?.24:0)-(shot?.40:0)-(oppBoxCrossCut?.48:0)-(b.y>.75?.24:b.y>.50?.11:0)-(contested?.14:0),.06,trapCap);
+  const blindTrapPen = blindBackInter ? 0.36 : 0;
+  const trap=clamp((opposing?0.965:0.985)+.050*p.control+formTrap+friendlyAceBonus+poacherTrapBonus+cohTrapBonus-lowCtrlInterPen-blindTrapPen-speedPen-(opposing?.24:0)-(shot?.40:0)-(oppBoxCrossCut?.48:0)-(b.y>.75?.24:b.y>.50?.11:0)-(contested?.14:0),.06,trapCap);
   if(w.rand()>trap){
    const side=w.rand()-.5;
    const ironBlock=opposing&&shot&&p.aceSkill==='iron_wall';

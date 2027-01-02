@@ -347,7 +347,7 @@ export function strike(b, x, z, speed, loft = 0, spinY = 0, spinTop = 0) {
 export function roll(b, h = DT) {
   const air = b.y > R + 0.00001 || b.vy > 0;
   // V8.4-C.10 U3: Richer FIFA grass rolling drag (~19% shorter roll: 12m/s -> ~18.2m, 20m/s -> ~44.4m) to stop ice-rink touchline glide
-  const td = b._t?.turfDrag ?? 3.08;
+  const td = b._t?.turfDrag ?? 2.38;
   const v = len(b.vx, b.vz), drag = air ? 0.068 * v : td + 0.110 * v;
   const m = v > 0 ? Math.max(0, 1 - h * drag / v) : 0;
   const sy = b.spinY || 0, st = b.spinTop || 0;

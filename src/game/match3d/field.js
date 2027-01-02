@@ -39,11 +39,11 @@ function turf(lite=false){
  const c=canvas(tw,th),g=c.getContext('2d'),pix=g.createImageData(c.width,c.height),p=pix.data;
  const sw=c.width/113,sh=c.height/76;
  // The crossing pass of the mower is faint. Keep the primary bands aligned
- // with the penalty areas, and take the sharpness out of their edges.
- const lanes=Float32Array.from({length:c.width},(_,i)=>6.4*Math.tanh(56*Math.cos((i/sw-56.5)*Math.PI/5.833)));
+ // with the penalty areas, and feather their edges like EA FC / eFootball to prevent optokinetic panning strobe.
+ const lanes=Float32Array.from({length:c.width},(_,i)=>3.8*Math.tanh(16*Math.cos((i/sw-56.5)*Math.PI/5.833)));
  let col=0;
  for(let j=0;j<c.height;j++){
-  const y=j/sh-4,scan=(rnd()-.5)*1.5+1.52*Math.tanh(65*Math.cos((y-34)*Math.PI/5.67));
+  const y=j/sh-4,scan=(rnd()-.5)*1.5+0.72*Math.tanh(16*Math.cos((y-34)*Math.PI/5.67));
   for(let i=0;i<c.width;i++){
    const x=i/sw-4,mow=lanes[i];
    const a=mow+scan+Math.sin(x*8+y*.05)*1.1+Math.sin(x*.43+y*1.13)*1.9+Math.cos(x*.92-y*.5)*1.4+(rnd()+rnd()+rnd()-1.5)*19+((j%7===0)?-2:0);

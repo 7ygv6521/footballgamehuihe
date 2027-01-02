@@ -412,9 +412,11 @@ function value(w, p) {
     offer('hold', p.x - d * 1.8, p.z + (34 - p.z) * 0.08, 9.0 + holdLeadBonus - carryTime * 0.55, { pace: 1.25 });
   }
 
-  // Scan awareness widens gradually as carrier holds the ball + pre-scan peripheral boost for high-IQ players
-  const preScanBonus = clamp(((p.mental || 5.5) - 4.8) * 0.10, 0, 0.36);
-  const effCone = vp.coneClear + preScanBonus + clamp((carryTime - 0.38) * 0.48, 0, 0.46);
+  // V6.2.3 Attribute-Driven Human FOV: vision cone scales smoothly with pass & mental IQ (never 291deg omni-vision; elite playmakers keep rare disguised/blind pass flair!)
+  const visionIQ = clamp(((p.pass || 5) * 0.45 + (p.mental || 5.5) * 0.55 - 3.8) / 5.2 + ((p.aceSkill === 'through_pass' || p.aceSkill === 'whipped_cross') ? 0.15 : 0), 0, 1);
+  const baseCone = 1.06 + visionIQ * 0.42; // 61 deg (rough) -> 85 deg (elite) half-angle
+  const preScanBonus = visionIQ * 0.16;    // up to +9 deg pre-scan memory
+  const effCone = baseCone + preScanBonus + clamp((carryTime - 0.35) * 0.28, 0, 0.24);
 
   // Detect genuinely wide-open central tap-in / cutback teammate when carrier is at an acute wide-box angle
   let openTapInId = 0;
@@ -441,11 +443,11 @@ function value(w, p) {
   // 2. PASS OPTIONS (unified xT * maturity * pComplete + DNA tendencies + combinations — ZERO oppOrder hacks!)
   const offTol = vp.tier === 'elite' ? 1.15 : vp.tier === 'regular' ? 1.50 : 1.90;
   let hasOpenBoxPass = false;
-  const ownPS = w.tuning?.ownPassSpeed ?? 7.85;
-  const frontPS = w.tuning?.frontPassSpeed ?? 8.95;
+  const ownPS = w.tuning?.ownPassSpeed ?? 7.40;
+  const frontPS = w.tuning?.frontPassSpeed ?? 8.35;
   const psMult = w.tuning?.passSpeedMult ?? 1;
   const loftBias = w.tuning?.loftBias ?? 1;
-  const etaScale = (D >= 38 ? (frontPS === 8.95 ? 1 : frontPS / 8.95) : (ownPS === 7.85 ? 1 : ownPS / 7.85)) * psMult;
+  const etaScale = (D >= 38 ? (frontPS === 8.35 ? 1 : frontPS / 8.35) : (ownPS === 7.40 ? 1 : ownPS / 7.40)) * psMult;
   const gkMaxD = 42 + dna.patience * 10;
   const crossThreshU = 15.2 - dna.crossBias * 6.4;
   const crossThreshD = 78.0 - dna.crossBias * 11.0;
@@ -461,14 +463,14 @@ function value(w, p) {
     if (foot > line + offTol) continue;
     const offsideRiskPen = foot > line + 0.85 ? (foot - line - 0.85) * 4.2 : 0;
 
-    const eta = clamp(length / ((D >= 38 ? (8.2 + length * 0.33) : (7.2 + length * 0.29)) * etaScale), 0.22, 2.05);
+    const eta = clamp(length / ((D >= 38 ? (7.65 + length * 0.30) : (6.75 + length * 0.27)) * etaScale), 0.23, 2.10);
     const leadMult = vp.leadSkill * (1 + (w.rand() - 0.5) * vp.leadJitter);
     // Natural through-ball lead when target is genuinely sprinting into empty space behind opponent back line
     const oppLineSpace = 105 - line;
     const isPenetratingRunner = q.job === 'break' || q.job === 'channel-run' || q.job === 'third-man' || q.job === 'late-run';
-    const highLineBreakRun = isPenetratingRunner && oppLineSpace >= 27 && foot >= 34 && foot < 86 && q.vx * d > 1.0 && pressure >= 1.9;
+    const highLineBreakRun = isPenetratingRunner && oppLineSpace >= 20 && foot >= 34 && foot < 86 && q.vx * d > 1.0 && pressure >= 1.9;
     const breakRunLead = highLineBreakRun
-      ? d * clamp(3.4 + (oppLineSpace - 24) * 0.20, 3.4, 7.4)
+      ? d * clamp(3.4 + (oppLineSpace - 20) * 0.18, 3.4, 7.2)
       : (isPenetratingRunner && foot > 44 && foot < 88 && q.vx * d > 1.5 && line - foot < 10) ? d * 2.6 : 0;
     // Safe-Side Pass IQ: bias pass target 0.5-0.9m away from a closely marking defender ("pass to the safe foot")!
     let safeOffX = 0, safeOffZ = 0;
@@ -539,23 +541,28 @@ function value(w, p) {
     if (!q.i && (block > 0.14 || space < 4.5)) continue;
     if (!p.i && gkCloseBlock && length < 12) continue;
 
-    const lowCrossP1 = loftBias === 1 ? 0.66 : clamp(0.66 / loftBias, 0.14, 0.92);
-    const lowCrossP2 = loftBias === 1 ? 0.52 : clamp(0.52 / loftBias, 0.10, 0.85);
-    const wantLowCross = cross && q.job !== 'far-post' && length <= 30 && block < 0.65 && (q.job === 'cutback' || (D > 68 && w.rand() < lowCrossP1) || w.rand() < lowCrossP2);
-    const highLineChip = !wantLowCross && highLineBreakRun && oppLineSpace >= (loftBias > 1 ? Math.max(18, 29 - (loftBias - 1) * 7) : 29) && length > (loftBias > 1 ? Math.max(14, 19 - (loftBias - 1) * 3) : 19) && progress > 12 && block > (loftBias > 1 ? Math.max(0.04, 0.14 - (loftBias - 1) * 0.08) : 0.14);
-    const loftDistThresh = loftBias === 1 ? 23 : clamp(23 - (loftBias - 1) * 4.5, 16, 30);
-    const loftBlkThresh = loftBias === 1 ? 0.18 : clamp(0.18 - (loftBias - 1) * 0.12, 0.0, 0.34);
-    const tunedSwitchLoft = loftBias > 1.05 && !wantLowCross && q.i && Math.abs(z - p.z) >= clamp(22 - (loftBias - 1) * 4.0, 15, 22) && length >= clamp(24 - (loftBias - 1) * 4.0, 18, 24);
-    const loft = (cross && !wantLowCross && length > 11) || (!p.i && gkCloseBlock) || highLineChip || tunedSwitchLoft || (!wantLowCross && length > loftDistThresh && block > loftBlkThresh) || (!wantLowCross && dna.inCounter && length > 22 && progress > 14);
-
-    // Human FOV Vision Cone
+    // V6.2.3 Authentic Premier League Aerial Mix (~18-22% open-play lofts): whipped crosses (~65-70% lofted), true cross-field switches, and skilled chipped balls over the back line!
+    const lowCrossP1 = clamp(0.42 / loftBias, 0.12, 0.78);
+    const lowCrossP2 = clamp(0.34 / loftBias, 0.10, 0.72);
+    const wantLowCross = cross && q.job !== 'far-post' && length <= 28 && block < 0.65 && (q.job === 'cutback' || (D > 84 && length < 19 && w.rand() < lowCrossP1) || w.rand() < lowCrossP2);
+    const chipSkilled = p.pass >= 6.8 || p.aceSkill === 'through_pass' || p.aceSkill === 'whipped_cross';
+    const highLineChip = !wantLowCross && highLineBreakRun && (chipSkilled || oppLineSpace >= 27) && length >= clamp(18.0 / Math.sqrt(loftBias), 14.5, 23) && progress >= 10.0 && block >= (chipSkilled ? 0.09 : 0.16);
     const latSpan = Math.abs(z - p.z);
+    const switchLoft = !wantLowCross && q.i && latSpan >= clamp(20.5 - (loftBias - 1) * 3.0, 15.5, 25) && length >= clamp(24.5 - (loftBias - 1) * 3.0, 18.5, 29);
+    const longLoft = !wantLowCross && ((length >= clamp(27.5 - (loftBias - 1) * 4.0, 21, 34) && block > 0.08) || (length >= clamp(23.0 - (loftBias - 1) * 3.5, 18, 29) && block > clamp(0.20 - (loftBias - 1) * 0.08, 0.05, 0.30)));
+    const loft = (cross && !wantLowCross && length > 11) || (!p.i && gkCloseBlock) || highLineChip || switchLoft || longLoft || (!wantLowCross && dna.inCounter && length > 23 && progress > 15);
+
+    // V6.2.3 Attribute-Driven Human FOV Vision Cone (no eyes in back of head; elite passers keep rare disguised/blind passes!)
     const isCleanSwitch = q.i && latSpan >= 18.0 && block < 0.18 && space >= 3.8 && Math.abs(progress) < 22;
     const targetAng = Math.abs(wrap(bearing(x - p.x, z - p.z) - p.yaw));
     const blindExcess = Math.max(0, targetAng - effCone);
-    const buildUpKnownMate = D < 44 && pressure > 2.8 && q.i && (q.back || q.job === 'support' || q.job === 'width' || q.job === 'protect') && length <= 30;
-    const boxSightMult = buildUpKnownMate ? 0.20 : isCleanSwitch ? 0.28 : (cross || inBoxPass || (slot && D > 70) || q.job === 'overlap' || q.job === 'third-man' || q.job === 'late-run' || q.job === 'cutback' || q.job === 'give-and-go' || highLineBreakRun) ? 0.42 : 1.0;
-    const visionPen = p.i === 0 ? 0 : (blindExcess * vp.conePenPerRad + (targetAng > 2.05 ? (targetAng - 2.05) * 1.45 : 0)) * boxSightMult;
+    const isSafeBackLayoff = q.i && length <= 9.2 && progress <= 1.5 && pressure < 3.4;
+    const isEliteBlindPass = visionIQ >= 0.72 && q.i && ((length <= 14.5 && targetAng <= 2.48) || (targetAng <= 2.28 && length <= 22.0));
+    const peripheralDiscount = targetAng <= 1.92 ? (isCleanSwitch ? 0.45 : (cross || inBoxPass || q.job === 'cutback' || q.job === 'give-and-go') ? 0.55 : 1.0) : 1.0;
+    const blindSlope = (3.8 - visionIQ * 1.9) * peripheralDiscount;
+    const rearExcess = Math.max(0, targetAng - 2.02);
+    const rearSlope = (7.4 - visionIQ * 4.4) * (isSafeBackLayoff ? 0.20 : isEliteBlindPass ? 0.32 : 1.0);
+    const visionPen = p.i === 0 ? 0 : (blindExcess * blindSlope + rearExcess * rearSlope);
 
     // Focus Lane (left / center / right)
     const targetSideSign = Math.sign(z - 34);
@@ -1012,22 +1019,22 @@ export function release(w, p, a) {
     // V8.4-C.10 #18: Whipped lofted cross arriving at leaping header height
     baseStrength = clamp(dist * 0.58 + 5.6, 14.4, 24.4) * formPassSpeed * tierSpeedMult * weightVar;
   } else {
-    // V8.4-C.10.1 Authentic Premier League ground pass weight: 8m -> ~11.4m/s, 15m -> ~14.5m/s, crisp final-third & anti-high-line through-ball zip!
+    // V6.2.3 Authentic FIFA/Premier League ground pass weight: 8m -> ~11.0m/s, 15m -> ~14.9m/s, 24m -> ~19.0m/s (smooth wet-turf roll, no 26m/s laser beams!)
     const curDPass = depth(w, p.s, p.x);
     const vsAtkHigh = w.orders?.[1 - p.s] === 'attack' && progressX > 8;
-    const incisiveZip = vsAtkHigh ? 2.85 : (!loft && curDPass > 54 && progressX > 4) ? 2.35 : (!loft && progressX > 11) ? 1.25 : 0;
-    const ownPSVal = w.tuning?.ownPassSpeed ?? 7.85;
-    const frontPSVal = w.tuning?.frontPassSpeed ?? 8.95;
-    const gBase = curDPass < 38 ? (fastMode ? ownPSVal : ownPSVal - 0.50) : (fastMode ? frontPSVal : frontPSVal - 0.75);
-    const gSlope = curDPass < 38 ? 0.44 : 0.49;
-    const gRaw = clamp(gBase + dist * gSlope + incisiveZip, 9.4, 26.0);
+    const incisiveZip = vsAtkHigh ? 2.25 : (!loft && curDPass > 54 && progressX > 4) ? 1.85 : (!loft && progressX > 11) ? 1.05 : 0;
+    const ownPSVal = w.tuning?.ownPassSpeed ?? 7.40;
+    const frontPSVal = w.tuning?.frontPassSpeed ?? 8.35;
+    const gBase = curDPass < 38 ? (fastMode ? ownPSVal : ownPSVal - 0.45) : (fastMode ? frontPSVal : frontPSVal - 0.65);
+    const gSlope = curDPass < 38 ? 0.40 : 0.44;
+    const gRaw = clamp(gBase + dist * gSlope + incisiveZip, 8.8, 23.5);
     baseStrength = (loft
-      ? (!p.i && dist > 20 ? clamp(dist * 0.52 + 4.8, 13.5, 22.8) : clamp(dist * 0.61 + 6.1 + (vsAtkHigh ? 1.4 : 0), 14.6, 26.2))
-      : (psMultRel === 1 ? gRaw : clamp(gRaw * psMultRel, 6.0, 28.0))
+      ? (!p.i && dist > 20 ? clamp(dist * 0.52 + 4.8, 13.5, 22.8) : clamp(dist * 0.59 + 6.0 + (vsAtkHigh ? 1.2 : 0), 14.2, 25.2))
+      : (psMultRel === 1 ? gRaw : clamp(gRaw * psMultRel, 5.8, 26.0))
     ) * formPassSpeed * tierSpeedMult * weightVar;
   }
-  const minStr = isKickoff || isThrow ? 7.6 : (!shot && !loft && psMultRel < 1 ? Math.max(5.8, 9.2 * psMultRel) : 9.2);
-  const strength = clamp(baseStrength * aceSpeedMult, minStr, shot ? 32.5 : 27.2);
+  const minStr = isKickoff || isThrow ? 7.6 : (!shot && !loft ? Math.max(5.8, 8.6 * Math.min(1, psMultRel)) : 9.2);
+  const strength = clamp(baseStrength * aceSpeedMult, minStr, shot ? 32.5 : 26.4);
 
   // Compute authentic Magnus side-spin (spinY) & topspin dip (spinTop) based on kick type, Ace Skill & strong foot
   let spinY = 0, spinTop = 0;
@@ -1152,8 +1159,8 @@ export function release(w, p, a) {
     const tGk = clamp((dist * 0.94) / Math.max(15, strength * 0.90), 0.85, 1.95);
     vy = clamp((1.55 - b.y + 4.905 * tGk * tGk) / tGk, 5.2, 10.6);
   } else if (loft) {
-    const tLoft = clamp((dist * 0.92) / Math.max(12, strength * 0.88), 0.50, 1.85);
-    vy = clamp((1.05 - b.y + 4.905 * tLoft * tLoft) / tLoft, !p.i ? 6.8 : 3.6, 10.4);
+    const tLoft = clamp((dist * 0.92) / Math.max(12, strength * 0.88), 0.52, 1.90);
+    vy = clamp((1.15 - b.y + 4.905 * tLoft * tLoft) / tLoft, !p.i ? 6.8 : 4.2, 10.6);
   } else {
     vy = 0;
   }
@@ -1368,11 +1375,11 @@ export function control(w, p) {
         const vpKeep = passVisionProfile(p);
         const lenM = gap(p, toMate);
         const curDPKeep = depth(w, p.s, p.x);
-        const ownPSK = w.tuning?.ownPassSpeed ?? 7.85;
-        const frontPSK = w.tuning?.frontPassSpeed ?? 8.95;
+        const ownPSK = w.tuning?.ownPassSpeed ?? 7.40;
+        const frontPSK = w.tuning?.frontPassSpeed ?? 8.35;
         const psMultK = w.tuning?.passSpeedMult ?? 1;
-        const etaScaleK = (curDPKeep >= 38 ? (frontPSK === 8.95 ? 1 : frontPSK / 8.95) : (ownPSK === 7.85 ? 1 : ownPSK / 7.85)) * psMultK;
-        const etaM = clamp(lenM / ((curDPKeep >= 38 ? (8.2 + lenM * 0.33) : (7.2 + lenM * 0.29)) * etaScaleK), 0.22, 2.05);
+        const etaScaleK = (curDPKeep >= 38 ? (frontPSK === 8.35 ? 1 : frontPSK / 8.35) : (ownPSK === 7.40 ? 1 : ownPSK / 7.40)) * psMultK;
+        const etaM = clamp(lenM / ((curDPKeep >= 38 ? (7.65 + lenM * 0.30) : (6.75 + lenM * 0.27)) * etaScaleK), 0.23, 2.10);
         const nx = clamp(toMate.x + toMate.vx * etaM * vpKeep.leadSkill, 0.9, 104.1);
         const nz = clamp(toMate.z + toMate.vz * etaM * vpKeep.leadSkill, 1.1, 66.9);
         if (lenM < 50) {
@@ -1513,15 +1520,24 @@ export function control(w, p) {
       target(p, b.x + b.vx * lead - 0.34 * fx, b.z + b.vz * lead - 0.34 * fz, close ? 5.65 : 8.2, 'windup');
       const isQuickShot = p.pending.type === 'shot' && gap(p, pos(w, p.s, 105, 34)) < 25;
       const isShortPass = p.pending.type === 'pass' && range <= 26;
-      const overdue = w.t > p.pending.at + (isShortPass ? 0.10 : 0.16);
+      const passVisIQ = clamp(((p.pass || 5) * 0.45 + (p.mental || 5.5) * 0.55 - 3.8) / 5.2 + ((p.aceSkill === 'through_pass' || p.aceSkill === 'whipped_cross') ? 0.15 : 0), 0, 1);
+      const overdue = w.t > p.pending.at + (isShortPass ? 0.11 : 0.16);
       const maxKickReach = (overdue || isQuickShot) ? 0.92 : isShortPass ? 0.86 : 0.76;
       const yawErr = Math.abs(wrap(bearing(fx, fz) - p.yaw));
-      const yawOk = (isQuickShot && overdue) ? yawErr < 2.20 : yawErr < (overdue ? 2.05 : isShortPass ? 1.55 : isQuickShot ? 1.38 : 1.12);
+      const eliteDisguiseOk = p.pending.type === 'pass' && passVisIQ >= 0.72 && range <= 14.5 && yawErr < 1.95;
+      const passYawCap = overdue
+        ? (1.42 + passVisIQ * 0.44)
+        : isShortPass
+          ? (1.10 + passVisIQ * 0.40)
+          : (0.90 + passVisIQ * 0.30);
+      const yawOk = (isQuickShot && overdue) ? yawErr < 2.15
+        : isQuickShot ? yawErr < 1.38
+        : (yawErr < passYawCap || eliteDisguiseOk);
       const aligned = r <= maxKickReach && yawOk && (
         (overdue && r <= 0.92)
         || (
-          forward > (isQuickShot ? -0.06 : isShortPass ? -0.22 : 0.02)
-          && Math.abs(side) < (isQuickShot ? 0.80 : isShortPass ? 0.88 : 0.74)
+          forward > (isQuickShot ? -0.06 : isShortPass ? -0.20 : 0.02)
+          && Math.abs(side) < (isQuickShot ? 0.80 : isShortPass ? 0.86 : 0.74)
         )
       );
       if (w.t >= p.pending.at && aligned) {
@@ -1632,9 +1648,8 @@ export function control(w, p) {
           p.idea = { type: 'shield', x: p.x + (p.x - f.x) * 1.6, z: p.z + (p.z - f.z) * 1.6, pace: 2.85 };
           p.pending = null; p.next = w.t + 0.16; p.faceUntil = 0;
         } else release(w, p, p.pending);
-      } else if (w.t > p.pending.at + 0.18 && !aligned) {
-        if (r <= 0.98 && (p.pending.type === 'pass' || p.pending.type === 'clear')) {
-          p.yaw = bearing(fx, fz);
+      } else if (w.t > p.pending.at + 0.20 && !aligned) {
+        if (r <= 0.98 && (p.pending.type === 'clear' || (p.pending.type === 'pass' && (yawErr < 1.98 || (range <= 11.5 && passVisIQ >= 0.65))))) {
           release(w, p, p.pending);
         } else {
           p.pending = null; p.next = w.t; p.idea = null;

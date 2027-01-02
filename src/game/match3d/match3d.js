@@ -74,62 +74,95 @@ function makeMinimap(kits) {
   };
 }
 
-// V6.2.2: Mature Fixed-Gantry Tele-Broadcast Camera (EA FC / FM 3D / Premier League TV style)
-// - Fixed stadium gantry rail (no drone-like 18m up/down swooping)
-// - Center deadzone + gentle look-ahead + critically damped 2nd-order spring (zero overshoot, zero whip-pan)
-// - Constant tactical wide FOV with slow independent smoothing (zero ballSpeed breathing & zero raw-ball FOV jitter)
-function follow(clip) {
-  let zoomFactor = 0;
+// V6.2.3: EA Sports FC (FIFA Co-Op/Tele) & eFootball (Dynamic Wide) Anti-Dizziness Camera
+// - Parallel-rail tracking (yaw span <5.5 deg instead of 43 deg trapezoid shear!)
+// - 100% locked elevation, stand depth & FOV during open play (ZERO 5-axis coupled motion, ZERO zoom pumping!)
+// - Generous center deadzone + zero ball-velocity reversal whip + hard pan speed & acceleration caps (true FIFA Ball Tracking Speed)
+// - Frame-synced dt (eliminates 50Hz/60Hz dual-clock micro-judder) & camera shake off by default
+const CAM_STORAGE_KEY = 'football_match3d_camera_v1';
+const CAM_DEFAULTS = Object.freeze({
+  mode: 'parallel', // 'parallel' (FIFA Co-Op/Tele / PES Wide) | 'broadcast' (gentle TV angle)
+  height: 14,       // 0..20 (EA FC Height slider)
+  zoom: 4,          // 0..20 (EA FC Zoom slider; 0 = widest Co-Op, 20 = closer Tele)
+  trackSpeed: 8,    // 0..20 (EA FC Ball Tracking Speed; lower = calmer grass)
+  shake: false,     // EA FC Camera Shake Visuals: Off by default for zero motion sickness
+});
+
+function loadCameraSettings() {
+  const out = { ...CAM_DEFAULTS };
+  try {
+    const raw = localStorage.getItem(CAM_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.mode === 'parallel' || parsed?.mode === 'broadcast') out.mode = parsed.mode;
+      if (Number.isFinite(Number(parsed?.height))) out.height = clamp(Math.round(Number(parsed.height)), 0, 20);
+      if (Number.isFinite(Number(parsed?.zoom))) out.zoom = clamp(Math.round(Number(parsed.zoom)), 0, 20);
+      if (Number.isFinite(Number(parsed?.trackSpeed))) out.trackSpeed = clamp(Math.round(Number(parsed.trackSpeed)), 0, 20);
+      if (typeof parsed?.shake === 'boolean') out.shake = parsed.shake;
+    }
+  } catch {}
+  return out;
+}
+
+function saveCameraSettings(camCfg) {
+  try {
+    localStorage.setItem(CAM_STORAGE_KEY, JSON.stringify({
+      mode: camCfg.mode,
+      height: camCfg.height,
+      zoom: camCfg.zoom,
+      trackSpeed: camCfg.trackSpeed,
+      shake: Boolean(camCfg.shake),
+    }));
+  } catch {}
+}
+
+const activeCameraSettings = loadCameraSettings();
+
+function follow(clip, camCfg = activeCameraSettings) {
+  const cfg = camCfg || activeCameraSettings;
   let lastWallNow = performance.now();
   let initialized = false;
   let lastCut = -1;
   let lastReplay = false;
-  let focusX = 52.5, focusZ = 34.0, focusY = 0.78;
+  let focusX = 52.5, focusZ = 34.0, focusY = 0.75;
   let velX = 0, velZ = 0;
-  let curFov = 30.2;
+  let curFov = 30.6;
 
-  // Critically damped 2nd-order spring step (guaranteed zero overshoot & C1 velocity continuity)
-  function stepSpring(pos, vel, tgt, omega, dt) {
-    const f = 1 + 2 * dt * omega;
-    const oo = omega * omega;
-    const hoo = dt * oo;
-    const hhoo = dt * hoo;
-    const detInv = 1 / (f + hhoo);
-    const nextPos = (f * pos + dt * vel + hhoo * tgt) * detInv;
-    const nextVel = (vel + hoo * (tgt - pos)) * detInv;
+  // C1 velocity-capped & acceleration-clamped smooth pursuit (exact FIFA/PES non-whipping pan feel)
+  function stepCappedPursuit(pos, vel, target, maxSpeed, maxAccel, gain, dt) {
+    const err = target - pos;
+    const desVel = clamp(err * gain, -maxSpeed, maxSpeed);
+    const dv = clamp(desVel - vel, -maxAccel * dt, maxAccel * dt);
+    const nextVel = vel + dv;
+    const nextPos = pos + nextVel * dt;
     return [nextPos, nextVel];
   }
 
   return (t, raw, cam, sun, replay, opts = {}) => {
     const nowMs = performance.now();
-    const wallDt = clamp((nowMs - lastWallNow) * 0.001, 0.001, 0.08);
+    const fallbackDt = (nowMs - lastWallNow) * 0.001;
     lastWallNow = nowMs;
+    const stepDt = clamp(opts.frameDt > 0 ? opts.frameDt : fallbackDt, 0.001, 0.05);
 
     const bx = raw[0], by = raw[1], bz = raw[2];
     const cutVal = opts.cut ?? -1;
     const isReplay = Boolean(replay);
 
-    // Compute gentle ball velocity look-ahead without breaking on cuts
-    let vx = 0, vz = 0;
-    const tPrev = Math.max(0, t - 0.18);
-    if (t - tPrev > 0.04 && !clip.cutBetween(tPrev, t)) {
-      const p0 = clip.ballAt(tPrev);
-      const dtV = t - tPrev;
-      const dxV = bx - p0[0], dzV = bz - p0[2];
-      if (dxV * dxV + dzV * dzV < 14 * 14) {
-        vx = clamp(dxV / dtV, -24, 24);
-        vz = clamp(dzV / dtV, -16, 16);
-      }
-    }
+    const height01 = clamp((cfg.height ?? 14) / 20, 0, 1);
+    const zoom01 = clamp((cfg.zoom ?? 4) / 20, 0, 1);
+    const track01 = clamp((cfg.trackSpeed ?? 8) / 20, 0, 1);
+    const isParallel = cfg.mode !== 'broadcast';
 
-    const knee = a => a <= -4 ? 0 : a >= 4 ? a : (a + 4) ** 2 / 16;
-    const rawAimX = 8.0 + knee((bx + clamp(vx * 0.16, -3.6, 3.6)) - 8.0) - knee((bx + clamp(vx * 0.16, -3.6, 3.6)) - 97.0);
-    // Keep Z gently centered so touchline play never whips the pitch horizontally out of alignment
-    const rawAimZ = 34 + (clamp(bz + clamp(vz * 0.09, -1.6, 1.6), 2, 66) - 34) * (isReplay ? 0.80 : 0.62);
-    const rawAimY = 0.72 + clamp(by - 0.50, 0, 3.2) * 0.16;
+    // Pure ball-position aim (NO vx look-ahead!) — eliminates 6m backward whip whenever a pass is intercepted/deflected!
+    const marginX = isReplay ? 6.0 : clamp(23.5 - zoom01 * 9.5, 11.5, 25.0);
+    const rawAimX = clamp(bx, marginX, 105 - marginX);
+    const zTrackRatio = isReplay ? 0.78 : (0.24 + zoom01 * 0.24);
+    const rawAimZ = 34 + (clamp(bz, 2, 66) - 34) * zTrackRatio;
+    // Lock vertical lookAt on ground plane during open play so high balls / bounces never bob the horizon!
+    const rawAimY = isReplay ? (0.76 + clamp(by - 0.50, 0, 3.0) * 0.18) : 0.75;
 
     const jumpDist = Math.hypot(rawAimX - focusX, rawAimZ - focusZ);
-    const hardReset = !initialized || (cutVal >= 0 && cutVal !== lastCut) || isReplay !== lastReplay || jumpDist > 26;
+    const hardReset = !initialized || (cutVal >= 0 && cutVal !== lastCut) || isReplay !== lastReplay || jumpDist > 34;
     if (hardReset) {
       focusX = rawAimX;
       focusZ = rawAimZ;
@@ -140,78 +173,60 @@ function follow(clip) {
       lastCut = cutVal;
       lastReplay = isReplay;
     } else {
-      // Soft center deadzone (±4.6m X, ±3.2m Z): short passes & close dribbles stay rock-steady without left-right whip!
-      const deadX = isReplay ? 1.2 : 4.6;
-      const deadZ = isReplay ? 1.0 : 3.2;
+      // Generous FIFA/PES center deadzone: short passes & midfield triangles leave background turf 100% still!
+      const deadX = isReplay ? 1.2 : (7.6 - zoom01 * 2.4);
+      const deadZ = isReplay ? 1.0 : (5.2 - zoom01 * 1.4);
       const errX = rawAimX - focusX;
       const errZ = rawAimZ - focusZ;
       const effX = Math.abs(errX) <= deadX
-        ? focusX + errX * 0.14
-        : focusX + Math.sign(errX) * (Math.abs(errX) - deadX * 0.86);
+        ? focusX + errX * 0.04
+        : focusX + Math.sign(errX) * (Math.abs(errX) - deadX * 0.96);
       const effZ = Math.abs(errZ) <= deadZ
-        ? focusZ + errZ * 0.14
-        : focusZ + Math.sign(errZ) * (Math.abs(errZ) - deadZ * 0.86);
+        ? focusZ + errZ * 0.04
+        : focusZ + Math.sign(errZ) * (Math.abs(errZ) - deadZ * 0.96);
 
-      [focusX, velX] = stepSpring(focusX, velX, effX, isReplay ? 4.2 : 2.85, wallDt);
-      [focusZ, velZ] = stepSpring(focusZ, velZ, effZ, isReplay ? 3.8 : 2.35, wallDt);
-      focusY += (rawAimY - focusY) * (1 - Math.exp(-1.8 * wallDt));
+      // Hard horizontal/vertical pan speed & acceleration caps (FIFA Ball Tracking Speed)
+      const maxPanX = isReplay ? 16.0 : (6.5 + track01 * 7.5);
+      const maxPanZ = isReplay ? 10.0 : (3.0 + track01 * 3.6);
+      const maxAccX = isReplay ? 26.0 : (11.0 + track01 * 11.0);
+      const maxAccZ = isReplay ? 18.0 : (7.0 + track01 * 7.0);
+      const gainX = isReplay ? 3.2 : (1.15 + track01 * 1.25);
+      const gainZ = isReplay ? 2.6 : (0.95 + track01 * 0.95);
+
+      [focusX, velX] = stepCappedPursuit(focusX, velX, effX, maxPanX, maxAccX, gainX, stepDt);
+      [focusZ, velZ] = stepCappedPursuit(focusZ, velZ, effZ, maxPanZ, maxAccZ, gainZ, stepDt);
+      focusY += (rawAimY - focusY) * (1 - Math.exp(-2.2 * stepDt));
     }
 
     const cx = focusX, cy = focusY, cz = focusZ;
-    const distMid = Math.abs(cx - 52.5);
 
-    // Ultra-calm contextual framing (NO ballSpeed pumping! Only slow 1.5s glide on true attacking-third box play / Ace bullet-time)
-    const suppressZoom = opts.camHint === 2;
-    const boxZone = smooth((distMid - 27) / 18);
-    const targetZoom = isReplay || suppressZoom ? 0
-      : clamp(Math.max(opts.camHint === 1 ? boxZone * 0.85 : 0, opts.bulletActive ? 0.90 : 0));
-    const zRate = targetZoom > zoomFactor ? 0.95 : 0.72;
-    zoomFactor += (targetZoom - zoomFactor) * (1 - Math.exp(-zRate * wallDt));
-    const z4d = isReplay ? 0 : zoomFactor;
+    // Parallel-Rail Gantry (FIFA Co-Op / Tele & PES Dynamic Wide):
+    // - parallel: 0.94 rail factor -> yaw span <5.5 deg across whole pitch (pitch lines stay straight!)
+    // - broadcast: 0.72 rail factor -> gentle classic TV perspective
+    // - ay & az are 100% LOCKED during open play (ZERO multi-axis drift!)
+    const railFactor = isReplay ? 0.74 : (isParallel ? 0.94 : 0.72);
+    const ax = 52.5 + (cx - 52.5) * railFactor;
+    const ay = isReplay ? 13.8 : (25.5 + height01 * 10.0);
+    const az = isReplay ? 77.0 : (84.0 + height01 * 3.0);
 
-    // Fixed Stadium Gantry Rail: rock-steady elevation & stand distance (total vertical swing <1.0m instead of 18m!)
-    const close = smooth((cz - 34) / 26);
-    const far = smooth((34 - cz) / 26);
-    const ax = 52.5 + (cx - 52.5) * (isReplay ? 0.72 : 0.62);
-    const ay = isReplay ? 13.8 : (27.0 + far * 0.9 - 0.8 * z4d);
-    const az = isReplay ? 77.0 : (82.2 + close * 1.4 - 1.4 * z4d);
-
-    // Subtle body-only micro-impulse on goal/post; NEVER shake cam.lookAt focal point!
-    const sh = opts.shakeOff;
+    // Camera shake strictly off by default (EA FC Accessibility: Camera Shake Off)
+    const sh = cfg.shake ? opts.shakeOff : null;
     const sx = sh ? sh[0] : 0, sy = sh ? sh[1] : 0, sz = sh ? sh[2] : 0;
     cam.position.set(ax + sx, ay + sy, az + sz);
     cam.lookAt(cx, cy, cz);
 
-    const depth = Math.hypot(cx - ax, cy - ay, cz - az);
-    const flat = Math.hypot(cx - ax, cz - az);
-    const fit = (fx, fy, fz) => {
-      const u = fx - ax, v = fy - ay, ww = fz - az, k = (u * (cx - ax) + ww * (cz - az)) / flat;
-      const fwd = Math.max(1, (k * flat + v * (cy - ay)) / depth);
-      return Math.max(Math.abs(ww * (cx - ax) - u * (cz - az)) / flat / 1.52, Math.abs(v * flat - k * (cy - ay)) / depth / 0.80) / fwd;
-    };
-
-    // Constant wide tactical FOV (subtle <=6.5% tighten in box) + smoothed safety envelope (never per-frame raw FOV jitter!)
-    const reachBase = isReplay ? 18.5 : 26.2 * (1 - 0.065 * z4d);
-    let targetLens = reachBase / depth * 9 / 16;
-    if (distMid > 24) {
-      const end = cx < 52.5 ? 0 : 105;
-      const vis = smooth((distMid - 24) / 14);
-      targetLens = Math.max(targetLens, targetLens + vis * Math.max(0, fit(end, 2.44, 30.34) - targetLens, fit(end, 0.1, 37.66) - targetLens, fit(end, 2.44, 37.66) - targetLens, fit(end, 0.1, 30.34) - targetLens) * 0.65);
-    }
-    // Softly widen if a fast clearance outruns the spring momentarily — strictly low-pass filtered!
-    const ballFit = fit(bx, by, bz) * 1.04;
-    if (ballFit > targetLens) targetLens = ballFit;
-    const targetFov = clamp(360 / Math.PI * Math.atan(targetLens), isReplay ? 20 : 26.5, 33.5);
+    // 100% LOCKED tactical FOV in open play (ZERO box-zoom pumping, ZERO ball-speed breathing!)
+    const targetFov = isReplay ? 22.0 : clamp(31.8 - zoom01 * 5.8, 24.5, 33.0);
     if (hardReset) {
       curFov = targetFov;
     } else {
-      const fovRate = targetFov > curFov ? 1.45 : 0.75;
-      curFov += (targetFov - curFov) * (1 - Math.exp(-fovRate * wallDt));
+      // Smooth glide ONLY when user actively drags the Zoom slider or toggles Replay
+      curFov += (targetFov - curFov) * (1 - Math.exp(-4.0 * stepDt));
     }
     cam.fov = curFov;
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
     sun.target.position.set(cx, 0, cz); sun.position.set(cx + 30, 41, cz + 17);
-    return z4d;
+    return 0;
   };
 }
 
@@ -802,6 +817,7 @@ function createSceneRig(clip, cfg, opts = {}) {
     if (isContextLost()) return { protagOn: false, owner: null, zoom4D: lastZoom4D, lost: true };
     lastZoom4D = lens(t, f.ball, cam, sun, replay, {
       cut: f.cut,
+      frameDt,
       ballSpeed: f.ballSpeed || 0,
       camHint: f.camHint || 0,
       bulletActive: Boolean(fxOpts?.bulletActive),
@@ -2629,10 +2645,115 @@ async function boot() {
 
     const frag = document.createDocumentFragment();
 
+    // FIFA (EA FC) / eFootball Anti-Dizziness Camera Controls (live real-time mutation of activeCameraSettings)
+    const camGroup = document.createElement('details');
+    camGroup.className = 'tuner-group';
+    camGroup.open = true;
+    const camSum = document.createElement('summary');
+    camSum.textContent = '📷 镜头防晕设置（FIFA / 实况标准）';
+    camGroup.appendChild(camSum);
+    const camWrap = document.createElement('div');
+    camWrap.className = 'tuner-items';
+
+    const camModeRow = document.createElement('div');
+    camModeRow.className = 'tuner-row';
+    const camModeTop = document.createElement('div');
+    camModeTop.className = 'tuner-row-top';
+    const camModeLab = document.createElement('label');
+    camModeLab.className = 'tuner-label';
+    camModeLab.textContent = '视角模式';
+    const camModeSel = document.createElement('select');
+    camModeSel.id = 'camModeSel';
+    camModeSel.style.cssText = 'width:100%;margin-top:3px;padding:5px 8px;border-radius:7px;background:#0e1726;color:#f1f5f9;border:1px solid rgba(118,244,197,0.38);font-size:11.5px;';
+    for (const [val, txt] of [
+      ['parallel', '平行防晕（FIFA Co-Op / 实况广角 · 推荐）'],
+      ['broadcast', '经典转播（微摆角）'],
+    ]) {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = txt;
+      camModeSel.appendChild(opt);
+    }
+    camModeSel.value = activeCameraSettings.mode;
+    camModeSel.addEventListener('change', () => {
+      activeCameraSettings.mode = camModeSel.value === 'broadcast' ? 'broadcast' : 'parallel';
+      saveCameraSettings(activeCameraSettings);
+      if (tunerStatus) tunerStatus.textContent = `已实时生效：视角 = ${activeCameraSettings.mode === 'parallel' ? '平行防晕' : '经典转播'}`;
+    });
+    const camModeHint = document.createElement('span');
+    camModeHint.className = 'tuner-hint';
+    camModeHint.textContent = '平行滑轨 + 锁死焦距零呼吸变焦，球场白线始终端正不甩头';
+    camModeTop.append(camModeLab);
+    camModeRow.append(camModeTop, camModeSel, camModeHint);
+    camWrap.appendChild(camModeRow);
+
+    const camSliderRefs = [];
+    const makeCamSlider = (key, label, hintText) => {
+      const r = document.createElement('div');
+      r.className = 'tuner-row';
+      const top = document.createElement('div');
+      top.className = 'tuner-row-top';
+      const lb = document.createElement('label');
+      lb.className = 'tuner-label';
+      lb.textContent = label;
+      const valEl = document.createElement('span');
+      valEl.className = 'tuner-val';
+      const inp = document.createElement('input');
+      inp.type = 'range';
+      inp.className = 'tuner-slider';
+      inp.min = '0';
+      inp.max = '20';
+      inp.step = '1';
+      inp.value = String(activeCameraSettings[key]);
+      valEl.textContent = `${activeCameraSettings[key]} / 20`;
+      inp.addEventListener('input', () => {
+        const next = clamp(Math.round(Number(inp.value)), 0, 20);
+        activeCameraSettings[key] = next;
+        valEl.textContent = `${next} / 20`;
+        saveCameraSettings(activeCameraSettings);
+        if (tunerStatus) tunerStatus.textContent = `已实时生效：${label} = ${next}`;
+      });
+      const hint = document.createElement('span');
+      hint.className = 'tuner-hint';
+      hint.textContent = hintText;
+      top.append(lb, valEl);
+      r.append(top, inp, hint);
+      camSliderRefs.push({ key, inp, valEl });
+      return r;
+    };
+    camWrap.appendChild(makeCamSlider('height', '镜头高度 (Height)', '调高视野更开阔、草皮扫屏更慢（FIFA 推荐 14–20）'));
+    camWrap.appendChild(makeCamSlider('zoom', '镜头缩放 (Zoom)', '0=最远最稳不头晕，调大更近（FIFA 防晕推荐 0–6）'));
+    camWrap.appendChild(makeCamSlider('trackSpeed', '追球速度 (Ball Tracking)', '越低镜头越沉稳，短传倒脚背景几乎静止（推荐 4–10）'));
+
+    const camShakeRow = document.createElement('label');
+    camShakeRow.style.cssText = 'display:flex;align-items:center;gap:7px;font-size:11.5px;color:#d7e9fa;cursor:pointer;margin-top:2px;';
+    const camShakeInp = document.createElement('input');
+    camShakeInp.type = 'checkbox';
+    camShakeInp.checked = Boolean(activeCameraSettings.shake);
+    camShakeInp.addEventListener('change', () => {
+      activeCameraSettings.shake = Boolean(camShakeInp.checked);
+      saveCameraSettings(activeCameraSettings);
+      if (tunerStatus) tunerStatus.textContent = `已实时生效：进球/中柱震动 = ${activeCameraSettings.shake ? '开' : '关'}`;
+    });
+    camShakeRow.append(camShakeInp, document.createTextNode('开启进球/中柱微震（默认关闭防眩晕）'));
+    camWrap.appendChild(camShakeRow);
+
+    const syncCamControls = () => {
+      camModeSel.value = activeCameraSettings.mode;
+      for (const item of camSliderRefs) {
+        item.inp.value = String(activeCameraSettings[item.key]);
+        item.valEl.textContent = `${activeCameraSettings[item.key]} / 20`;
+      }
+      camShakeInp.checked = Boolean(activeCameraSettings.shake);
+    };
+
+    camGroup.appendChild(camWrap);
+    frag.appendChild(camGroup);
+
     // V6 Team Brain & Standalone 3D Sandbox controls (Preview / Sandbox only)
     const v6Group = document.createElement('details');
     v6Group.className = 'tuner-group';
-    v6Group.open = true;
+    v6Group.open = false;
     const v6Sum = document.createElement('summary');
     v6Sum.textContent = isSandboxMode ? 'V6 战术大脑 · 3D 独立沙盒' : 'V6 战术大脑 · 默契与紧迫度';
     v6Group.appendChild(v6Sum);
@@ -2905,6 +3026,9 @@ async function boot() {
     let resetTimer = 0;
     tunerResetBtn?.addEventListener('click', () => {
       for (const spec of TUNING_SPECS) w.tuning[spec.key] = TUNING_DEFAULTS[spec.key];
+      Object.assign(activeCameraSettings, CAM_DEFAULTS);
+      saveCameraSettings(activeCameraSettings);
+      syncCamControls();
       syncAllSliders();
       persistTuning();
       if (tunerCopyBox) tunerCopyBox.hidden = true;
