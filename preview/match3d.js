@@ -24703,7 +24703,7 @@ function advance(w) {
   for (let p of w.players) {
     if (p.out) continue;
     p.formUntil > 0 && w.t >= p.formUntil && (p.formUntil = 0, p.formTier = p.baseFormTier ?? 0, p.formReason = p.baseFormReason || ""), p.obeyModUntil > 0 && w.t >= p.obeyModUntil && (p.obeyModUntil = 0, p.obeyMod = 0);
-    let dx = p.tx - p.x, dz = p.tz - p.z, r = len(dx, dz), speed = len(p.vx, p.vz), top = topSpeed(p), distBall = gap(p, w.ball), isDefending = !!(w.own && w.own.s !== p.s || !w.own && w.flight?.type === "pass" && w.flight.s !== p.s), defBallDepth = depth(w, p.s, w.ball.x), myDepth = depth(w, p.s, p.x), pOrder = w.orders?.[p.s] || "balanced", isReceiver = w.flight?.to === p.id, isBoxSprintJob = p.job === "near-post" || p.job === "far-post" || p.job === "back-post" || p.job === "cutback" || p.job === "channel-run" || p.job === "pin-cb" || p.job === "overlap" || p.job === "give-and-go" || p.job === "third-man" || p.job === "late-run", isLastDitchDef = isDefending && p.back && defBallDepth < 44 && (pOrder !== "attack" || defBallDepth < 20) && (myDepth > defBallDepth - 0.8 || r > 7.5), isDefTransitionRecovery = isDefending && w.lastTurnoverSide === p.s && w.t - (w.lastTurnoverAt ?? -99) <= 3 && myDepth > defBallDepth + 1.5 && r > 2.2, isCounterArrow = inTransition && attSide === p.s && (p.front || p.wide) && (isBoxSprintJob || p.job === "break" || p.job === "width"), roleCap;
+    let dx = p.tx - p.x, dz = p.tz - p.z, r = len(dx, dz), speed = len(p.vx, p.vz), top = topSpeed(p), distBall = gap(p, w.ball), isDefending = !!(w.own && w.own.s !== p.s || !w.own && w.flight?.type === "pass" && w.flight.s !== p.s), defBallDepth = depth(w, p.s, w.ball.x), myDepth = depth(w, p.s, p.x), pOrder = w.orders?.[p.s] || "balanced", isReceiver = w.flight?.to === p.id, isBoxSprintJob = p.job === "near-post" || p.job === "far-post" || p.job === "back-post" || p.job === "cutback" || p.job === "channel-run" || p.job === "pin-cb" || p.job === "overlap" || p.job === "give-and-go" || p.job === "third-man" || p.job === "late-run", isLastDitchDef = isDefending && p.back && defBallDepth < 48 && (myDepth > defBallDepth - 4.5 || myDepth > depth(w, p.s, p.tx) + 2.2 && r > 4.5), isDefTransitionRecovery = isDefending && w.lastTurnoverSide === p.s && w.t - (w.lastTurnoverAt ?? -99) <= 3 && myDepth > defBallDepth + 1.5 && r > 2.2, isCounterArrow = inTransition && attSide === p.s && (p.front || p.wide) && (isBoxSprintJob || p.job === "break" || p.job === "width"), roleCap;
     if (!p.i)
       roleCap = top;
     else if (w.own === p) {
@@ -24758,16 +24758,16 @@ function advance(w) {
 // src/game/match3d/sim/spatial.mjs
 var TACTIC_DNA = {
   attack: {
-    lineBias: 9.8,
-    lineMin: 24.5,
-    lineMax: 57.5,
+    lineBias: 5.8,
+    lineMin: 16,
+    lineMax: 52,
     pressTrigger: 88,
     pressAppetite: 1.13,
-    attBackCap: 60.5,
+    attBackCap: 56.5,
     attDepthBias: 4.2,
     attPaceBoost: 0.13,
-    bankSep: 10.6,
-    maxBlockLen: 31.5,
+    bankSep: 10.2,
+    maxBlockLen: 30.5,
     width: 1,
     directness: 0.66,
     crossBias: 0.55,
@@ -24778,12 +24778,12 @@ var TACTIC_DNA = {
     lowDefClear: !1
   },
   possession: {
-    lineBias: 5.4,
-    lineMin: 12.5,
-    lineMax: 50.5,
+    lineBias: 3.4,
+    lineMin: 12,
+    lineMax: 48,
     pressTrigger: 84,
     pressAppetite: 1.08,
-    attBackCap: 58,
+    attBackCap: 55,
     attDepthBias: 4,
     attPaceBoost: -0.06,
     bankSep: 9.5,
@@ -24798,12 +24798,12 @@ var TACTIC_DNA = {
     lowDefClear: !1
   },
   wing: {
-    lineBias: 2.4,
-    lineMin: 11.5,
-    lineMax: 46.5,
+    lineBias: 1.6,
+    lineMin: 11,
+    lineMax: 45,
     pressTrigger: 70,
     pressAppetite: 1,
-    attBackCap: 55,
+    attBackCap: 53.5,
     attDepthBias: 4.8,
     attPaceBoost: 0.15,
     bankSep: 9.6,
@@ -24823,7 +24823,7 @@ var TACTIC_DNA = {
     lineMax: 43,
     pressTrigger: 66,
     pressAppetite: 0.94,
-    attBackCap: 53,
+    attBackCap: 52,
     attDepthBias: 0,
     attPaceBoost: 0,
     bankSep: 9.4,
@@ -24838,12 +24838,12 @@ var TACTIC_DNA = {
     lowDefClear: !1
   },
   counter: {
-    lineBias: -3.2,
-    lineMin: 12.5,
-    lineMax: 41,
+    lineBias: -2.8,
+    lineMin: 9.5,
+    lineMax: 40,
     pressTrigger: 64,
     pressAppetite: 0.92,
-    attBackCap: 48.5,
+    attBackCap: 48,
     attDepthBias: -1.5,
     attPaceBoost: 0.12,
     bankSep: 8.6,
@@ -24858,9 +24858,9 @@ var TACTIC_DNA = {
     lowDefClear: !1
   },
   defend: {
-    lineBias: -6.2,
-    lineMin: 13.5,
-    lineMax: 35.5,
+    lineBias: -5.4,
+    lineMin: 8.5,
+    lineMax: 35,
     pressTrigger: 58,
     pressAppetite: 0.84,
     attBackCap: 43,
@@ -24896,7 +24896,7 @@ function matchUrgency(w, s) {
   return relDiff < 0 ? rawSignal = clamp4(-relDiff * 0.68, 0, 1) * (0.55 + 0.45 * stakes) : relDiff === 0 ? rawSignal = stakes > 0.65 ? (stakes - 0.65) * 0.45 : 0 : relDiff === 1 ? rawSignal = -(0.52 + 0.36 * stakes) : rawSignal = -(0.68 + 0.22 * stakes), { urgency: clamp4(rawSignal * timeWeight, -1, 1), timeWeight, relDiff, curDiff, targetDiff, stakes };
 }
 function effectiveDNA(w, s, p = null) {
-  let order = w.orders?.[s] || "balanced", base = TACTIC_DNA[order] || TACTIC_DNA.balanced, inCounter = order === "counter" && w.t < (w.counterWindowUntil?.[s] || 0), { urgency, relDiff, stakes } = matchUrgency(w, s), obey = p ? obeyFactor(w, p) : 0.85, mental = p && p.mental || 5.5, anxietyMult = p ? clamp4(1.15 - (mental - 5.5) * 0.08 + (1 - obey) * 0.35, 0.72, 1.42) : 1, effU = clamp4(urgency * anxietyMult, -1, 1), lineShift = effU * 4.2, pressShift = effU * 9.5, backCapShift = effU * 4.5;
+  let order = w.orders?.[s] || "balanced", base = TACTIC_DNA[order] || TACTIC_DNA.balanced, inCounter = order === "counter" && w.t < (w.counterWindowUntil?.[s] || 0), { urgency, relDiff, stakes } = matchUrgency(w, s), obey = p ? obeyFactor(w, p) : 0.85, mental = p && p.mental || 5.5, anxietyMult = p ? clamp4(1.15 - (mental - 5.5) * 0.08 + (1 - obey) * 0.35, 0.72, 1.42) : 1, effU = clamp4(urgency * anxietyMult, -1, 1), lineShift = effU * 2.8, pressShift = effU * 9.5, backCapShift = effU * 3.2;
   return {
     order,
     inCounter,
@@ -24904,12 +24904,12 @@ function effectiveDNA(w, s, p = null) {
     rawUrgency: urgency,
     relDiff,
     stakes,
-    lineBias: clamp4(base.lineBias + lineShift, -11, 12),
+    lineBias: clamp4(base.lineBias + lineShift, -9.5, 8.2),
     lineMin: base.lineMin,
-    lineMax: clamp4(base.lineMax + lineShift * 0.85, 27, 58),
+    lineMax: clamp4(base.lineMax + lineShift * 0.75, 27, 54),
     pressTrigger: clamp4(base.pressTrigger + pressShift, 44, 99),
     pressAppetite: clamp4(base.pressAppetite + effU * 0.16, 0.58, 1.35),
-    attBackCap: clamp4(base.attBackCap + backCapShift + (inCounter ? 4 : 0), 42, 64),
+    attBackCap: clamp4(base.attBackCap + backCapShift + (inCounter ? 3.5 : 0), 42, 59),
     attDepthBias: base.attDepthBias + effU * 3.8 + (inCounter ? 9.5 : 0),
     attPaceBoost: base.attPaceBoost + Math.max(0, effU) * 0.16 + (inCounter ? 0.55 : 0),
     bankSep: clamp4(base.bankSep + effU * 0.35, 8.6, 10.4),
@@ -25146,10 +25146,10 @@ function lineDist(a, b, q) {
   let dx = b.x - a.x, dz = b.z - a.z, t = clamp4(((q.x - a.x) * dx + (q.z - a.z) * dz) / Math.max(0.01, dx * dx + dz * dz));
   return [t, Math.hypot(q.x - a.x - dx * t, q.z - a.z - dz * t)];
 }
-function buildGrid325(w, s, dna, ballDepth, line, oppBackX) {
+function buildGrid325(w, s, dna, ballDepth, line, oppBackX, oppFrontDepth = 80) {
   let outfield = w.teams[s].filter((p) => p.i && !p.out);
   if (outfield.length < 8) return null;
-  let restDepth = clamp4(Math.min(dna.attBackCap + 3, Math.max(44, ballDepth - 17.5)), 40, 59), pivDepth = clamp4(Math.min(restDepth + 13.5, Math.max(restDepth + 9, ballDepth - 4.5)), 50, 75), hsDepth = clamp4(Math.min(line - 0.8, Math.max(ballDepth + 8, oppBackX - 4.2)), 60, 92.5), wingDepth = clamp4(Math.min(line - 0.7, Math.max(ballDepth + 11, oppBackX - 2.2)), 62, 94.5), cfDepth = clamp4(Math.min(line - 0.45, Math.max(ballDepth + 13, oppBackX - 0.4)), 66, 96.5), slots = [
+  let rawRest = clamp4(Math.min(dna.attBackCap + 1.5, Math.max(40, ballDepth - 18.5)), 36, 55.5), restDepth = Math.min(rawRest, Math.max(28, oppFrontDepth - 1.8)), pivDepth = clamp4(Math.min(restDepth + 13.5, Math.max(restDepth + 9, ballDepth - 4.5)), 48, 73), hsDepth = clamp4(Math.min(line - 0.8, Math.max(ballDepth + 8, oppBackX - 4.2)), 60, 92.5), wingDepth = clamp4(Math.min(line - 0.7, Math.max(ballDepth + 11, oppBackX - 2.2)), 62, 94.5), cfDepth = clamp4(Math.min(line - 0.45, Math.max(ballDepth + 13, oppBackX - 0.4)), 66, 96.5), slots = [
     // Back 3 rest-defense horseshoe
     { kind: "back3", x: restDepth, z: 18.5, prefBack: !0, prefZ: 18.5 },
     { kind: "back3", x: restDepth - 1.5, z: 34, prefBack: !0, prefZ: 34 },
@@ -25194,17 +25194,17 @@ function getTeamBrain(w, s) {
       return minO >= 4.2;
     });
     if (isCounter ? (phase = "COUNTER", phaseCode = PHASE_CODE.COUNTER) : elite > 0.12 && attDepth >= 52 && (blockPulled || hasOpenPocket || dna.directness >= 0.72) ? (phase = "BREAK", phaseCode = PHASE_CODE.BREAK) : elite > 0.12 && attDepth >= 42 && attDepth < 84 && dna.patience >= 0.42 ? (phase = "CIRCULATE", phaseCode = PHASE_CODE.CIRCULATE) : (phase = "BUILD", phaseCode = PHASE_CODE.BUILD), elite > 0.15 && (phase === "CIRCULATE" || phase === "BREAK") && attDepth >= 42) {
-      let first = 0, second = 0;
+      let first = 0, second = 0, oppFrontDepth = 85;
       for (let q of w.teams[1 - s]) if (!q.out) {
         let dq = depth(w, s, q.x);
-        dq > first ? (second = first, first = dq) : dq > second && (second = dq);
+        dq > first ? (second = first, first = dq) : dq > second && (second = dq), q.i && dq < oppFrontDepth && (oppFrontDepth = dq);
       }
       let line = Math.max(52.5, second, attDepth);
-      grid325 = buildGrid325(w, s, dna, attDepth, line, oppBackX);
+      grid325 = buildGrid325(w, s, dna, attDepth, line, oppBackX, oppFrontDepth);
     }
   } else {
-    let defX = depth(w, s, b.x), d = dir(w, s), goal = pos(w, s, 0, 34), carrier = w.own && w.own.s !== s ? w.own : null, carrierFacingGoal = carrier ? cosine(wrap(bearing(goal.x - carrier.x, 34 - carrier.z) - carrier.yaw)) > 0.18 : !0, sidelineTrap = Math.abs(b.z - 34) > 21.5 && defX > 14 && defX < dna.pressTrigger + 8, backToGoalTrap = !!(carrier && !carrierFacingGoal && defX < dna.pressTrigger + 6), heavyTouchTrap = !!(carrier?.lastTrapHeavy && w.t - (carrier.lastTrapAt ?? -99) < 1), gegenpressTrap = w.lastTurnoverSide === s && w.t - (w.lastTurnoverAt ?? -99) <= 3.5 && defX > 44 && dna.pressAppetite >= 0.85, passInAirTrap = !w.own && w.flight?.type === "pass" && w.flight.s !== s && defX < dna.pressTrigger + 5 && Math.abs(b.z - 34) > 16;
-    if (trapActive = elite > 0.15 && defX > 10 && defX <= dna.pressTrigger + 10 && (sidelineTrap || backToGoalTrap || heavyTouchTrap || gegenpressTrap || passInAirTrap) && dna.pressAppetite >= 0.72, trapActive) {
+    let defX = depth(w, s, b.x), d = dir(w, s), goal = pos(w, s, 0, 34), carrier = w.own && w.own.s !== s ? w.own : null, carrierFacingGoal = carrier ? cosine(wrap(bearing(goal.x - carrier.x, 34 - carrier.z) - carrier.yaw)) > 0.18 : !0, sidelineTrap = Math.abs(b.z - 34) > 21.5 && defX >= 36 && defX < dna.pressTrigger + 8, backToGoalTrap = !!(carrier && !carrierFacingGoal && defX >= 36 && defX < dna.pressTrigger + 6), heavyTouchTrap = !!(carrier?.lastTrapHeavy && w.t - (carrier.lastTrapAt ?? -99) < 1 && defX >= 34), gegenpressTrap = w.lastTurnoverSide === s && w.t - (w.lastTurnoverAt ?? -99) <= 3.5 && defX > 44 && dna.pressAppetite >= 0.85, passInAirTrap = !w.own && w.flight?.type === "pass" && w.flight.s !== s && defX >= 38 && defX < dna.pressTrigger + 5 && Math.abs(b.z - 34) > 16;
+    if (trapActive = elite > 0.15 && defX >= 36 && defX <= dna.pressTrigger + 10 && (sidelineTrap || backToGoalTrap || heavyTouchTrap || gegenpressTrap || passInAirTrap) && dna.pressAppetite >= 0.72, trapActive) {
       phase = "TRAP", phaseCode = PHASE_CODE.TRAP;
       let refPt = carrier || b, outlets = [];
       for (let opp of oppPlayers) {
@@ -25227,7 +25227,7 @@ function getTeamBrain(w, s) {
         });
     }
     let ballMovingAway = b.vx * d > 2.2;
-    offsideStepUp = elite > 0.25 && ballMovingAway && defX >= 24 && defX <= 68 && (!w.own || !carrierFacingGoal);
+    offsideStepUp = elite > 0.25 && ballMovingAway && defX >= 40 && defX <= 68 && (!w.own || !carrierFacingGoal);
   }
   let res = {
     n: w.n,
@@ -26155,7 +26155,11 @@ function support(w, s) {
       tx = clamp4(x + stepX, 15, Math.min(86, line - 2.5)), tz = clamp4(w.own.z + oppSign * 14.6, 5, 63), task = "support", pace = 6.85 + paceBoost;
     } else if (p.back) {
       let cbCap = dna.attBackCap;
-      !p.wide && dna.pressAppetite < 1.15 && oppFrontDepth < 74 && (cbCap = Math.min(cbCap, Math.max(22, oppFrontDepth - (dna.patience > 0.7 ? 3.2 : 4)))), looseBall && x > 50 ? cbCap = Math.min(cbCap, Math.max(28, x - 18.5)) : !p.wide && x > 68 && (cbCap = Math.min(cbCap, Math.max(38, x - 15)));
+      if (!p.wide && oppFrontDepth < 76) {
+        let restMargin = dna.pressAppetite > 1.05 ? 1.6 : dna.patience > 0.7 ? 2.8 : 3.8;
+        cbCap = Math.min(cbCap, Math.max(22, oppFrontDepth - restMargin));
+      }
+      looseBall && x > 50 ? cbCap = Math.min(cbCap, Math.max(28, x - 18.5)) : !p.wide && x > 68 && (cbCap = Math.min(cbCap, Math.max(38, x - 15)));
       let retreatMargin = dna.lowDefClear ? 7.5 : dna.patience > 0.7 ? 3.2 : 4.2, retreatFloor = oppRetreated ? clamp4(oppFrontDepth - retreatMargin, 36, cbCap) : 14, springFloor = !gkBuild && !looseBall && x >= 48 ? clamp4(x - (dna.lowDefClear ? 29 : 24.5), 24, cbCap) : 14, freeSpaceFloor = Math.max(retreatFloor, springFloor);
       if (inBuildUp && !oppRetreated)
         if (p.wide) {
@@ -26335,15 +26339,19 @@ function defend(w, s) {
     let runAtGoal = Math.max(0, -opp.vx * d), ownHalfRun = depth(w, s, opp.x) < 44, projX = depth(w, s, opp.x + opp.vx * (runAtGoal > 1.3 ? ownHalfRun ? 0.85 : 0.54 : 0.28));
     projX < X + 13 && projX < deepestThreatX && (deepestThreatX = projX);
   }
-  let carrierSprintAtGoal = w.own ? Math.max(0, -w.own.vx * d) : 0, dropScale = 1 - pressHighFactor * 0.65, chargeDrop = carrierSprintAtGoal > 1.1 ? Math.min(5.2, (carrierSprintAtGoal - 0.8) * 1.25) * dropScale : 0, ownThirdDrop = X < 34 ? clamp4((34 - X) * 0.3, 0, 4) * dropScale : 0, uncoveredShift = ballUncovered ? -(3.8 - pressHighFactor * 2.6) : 0.4 + pressHighFactor * 2.2, eliteLinePush = (brain.offsideStepUp ? 3.2 * brain.elite : 0) + (brain.trapActive ? 2.6 * brain.elite : 0), refMinLine = X < 24 ? Math.max(2.6, Math.min(4.6 + pressHighFactor * 5, seenX - 2.6)) : dna.lineMin, refMaxLine = dna.lineMax - (ballUncovered ? 3.5 * (0.4 + 0.6 * pressHighFactor) : 0) + (brain.offsideStepUp ? 2.5 * brain.elite : 0), computeLine = (lineBiasEff) => {
-    let ln = clamp4(Math.min(anchorX, X + 1.5) - 10.2 + lineBiasEff + uncoveredShift + eliteLinePush - chargeDrop - ownThirdDrop, refMinLine, refMaxLine);
-    if (pressHighFactor < 0.85 && deepestThreatX < 58 && !brain.offsideStepUp) {
-      let deepThreat = deepestThreatX < 44;
-      ln = Math.min(ln, Math.max(refMinLine, deepestThreatX + (ballUncovered ? deepThreat ? -1.8 : -1.2 : deepThreat ? -0.4 : 1)));
+  let carrierSprintAtGoal = w.own ? Math.max(0, -w.own.vx * d) : 0, dropScale = 1 - pressHighFactor * 0.32, chargeDrop = carrierSprintAtGoal > 1.1 ? Math.min(5.6, (carrierSprintAtGoal - 0.8) * 1.35) * dropScale : 0, ownThirdDrop = X < 38 ? clamp4((38 - X) * 0.28, 0, 4.8) * dropScale : 0, uncoveredShift = ballUncovered ? -(4.6 - pressHighFactor * 1.4) : 0.3 + pressHighFactor * 1.3, eliteZoneScale = clamp4((X - 36) / 14, 0, 1), eliteLinePush = ((brain.offsideStepUp ? 2.6 * brain.elite : 0) + (brain.trapActive ? 1.8 * brain.elite : 0)) * eliteZoneScale, approachFrac = clamp4((X - 18) / 30, 0, 1), boxFloor = Math.max(2.6, Math.min(7.5, seenX - 5)), refMinLine = boxFloor + (dna.lineMin - boxFloor) * approachFrac, refMaxLine = dna.lineMax - (ballUncovered ? 4.2 * (0.45 + 0.55 * pressHighFactor) : 0) + (brain.offsideStepUp ? 2 * brain.elite * eliteZoneScale : 0), ownHalfBiasDamp = X < 58 ? clamp4((X - 15) / 43, 0.14, 1) : 1, minOwnHalfCushion = 7.4 + (1 - pressHighFactor) * 2.6 + (ballUncovered ? 1.5 : 0), validMidStepUp = brain.offsideStepUp && X >= 44 && !ballUncovered, computeLine = (lineBiasEff) => {
+    let effBias = lineBiasEff > 0 ? lineBiasEff * ownHalfBiasDamp : lineBiasEff, ln = clamp4(Math.min(anchorX, X + 1.5) - 10.2 + effBias + uncoveredShift + eliteLinePush - chargeDrop - ownThirdDrop, refMinLine, refMaxLine);
+    if (X < 56) {
+      let cushionBlend = clamp4((56 - X) / 14, 0, 1), safeCap = X - minOwnHalfCushion * cushionBlend;
+      ln = Math.min(ln, Math.max(refMinLine, safeCap));
+    }
+    if (deepestThreatX < 58 && !validMidStepUp) {
+      let deepThreat = deepestThreatX < 44, shoulder = ballUncovered ? deepThreat ? -2.4 : -1.6 : deepThreat ? -1 : 0.2 + pressHighFactor * 0.5;
+      ln = Math.min(ln, Math.max(refMinLine, deepestThreatX + shoulder));
     }
     return ln;
-  }, refLine = computeLine(dna.lineBias), gkHolding = !!(w.own && !w.own.i && w.own.hands && w.t < w.own.hands + 1.15), sweeperCb = X > 2 && X < 28 && Math.abs(z - 34) < 17 && players.filter((p) => p.back && !p.wide).sort((a, b2) => depth(w, s, a.x) - depth(w, s, b2.x))[0] || null;
-  if (sweeperCb && (depth(w, s, sweeperCb.x) >= X - 1.8 || Math.abs(sweeperCb.z - seen.z) > 4.2) && (sweeperCb.next = Math.min(sweeperCb.next, w.t)), brain.offsideStepUp)
+  }, refLine = computeLine(dna.lineBias), gkHolding = !!(w.own && !w.own.i && w.own.hands && w.t < w.own.hands + 1.15), sweeperCb = X > 2 && X < 34 && Math.abs(z - 34) < 19 && players.filter((p) => p.back && !p.wide).sort((a, b2) => depth(w, s, a.x) - depth(w, s, b2.x))[0] || null;
+  if (sweeperCb && (depth(w, s, sweeperCb.x) >= X - 2.4 || Math.abs(sweeperCb.z - seen.z) > 4.2) && (sweeperCb.next = Math.min(sweeperCb.next, w.t)), validMidStepUp)
     for (let p of players) p.back && (p.next = Math.min(p.next, w.t));
   let { assigned, pressers } = allocateDefendersEmergent(w, s, players, {
     seen,
@@ -26456,13 +26464,13 @@ function defend(w, s) {
       let shPt = pivotShadowMap.get(p.id), sPt = { x: clamp4(shPt.x, 8, 97), z: clamp4(shPt.z, 10, 58) };
       gap(p, sPt) < 2.2 && (p.face = bearing(b.x - p.x, b.z - p.z), p.faceUntil = w.t + 0.16), go(p, sPt, (gap(p, sPt) > 4.5 ? 7.85 : 5.65) + formPace, "screen");
     } else {
-      let isOutlet = p === outletMan && X > (dna.pressAppetite < 0.85 ? 18 : 26), pX = depth(w, s, p.x), isSweeperCb = p === sweeperCb || cbSteppedOut && p.back && !p.wide, centralDanger = isSweeperCb && X < 28 && Math.abs(z - 34) < 17, elasticFwdCap = Math.min(clamp4(refMaxLine + dna.maxBlockLen - 3.5, 42, 82), line + dna.maxBlockLen - 1.5), tx;
+      let isOutlet = p === outletMan && X > (dna.pressAppetite < 0.85 ? 18 : 26), pX = depth(w, s, p.x), isSweeperCb = p === sweeperCb || cbSteppedOut && p.back && !p.wide, centralDanger = isSweeperCb && X < 34 && Math.abs(z - 34) < 19, elasticFwdCap = Math.min(clamp4(refMaxLine + dna.maxBlockLen - 3.5, 42, 82), line + dna.maxBlockLen - 1.5), tx;
       if (isOutlet) {
         let minOutlet = Math.max(sharedMidX + 7.8, Math.min(elasticFwdCap, X < 20 ? 24 : 28));
         tx = clamp4(sharedMidX + dna.bankSep + 1 + p.pref.xRun * 0.35, minOutlet, Math.max(minOutlet, elasticFwdCap));
       } else if (p.back) {
         let ballSideFb = p.wide && Math.sign(p.lane) === Math.sign(z - 34) && Math.abs(z - 34) > 10, flatTol = 1 - brain.elite * 0.55;
-        tx = line + (isSweeperCb ? -1.1 * flatTol : ballSideFb ? 0.5 * flatTol : 0), centralDanger ? tx = clamp4(Math.min(tx, Math.min(seenX, X) - 2.6), 2.4, Math.max(2.4, line - 1.6)) : cbSteppedOut && !p.wide && X < 44 && (tx = Math.max(line - 2.4, Math.min(tx, Math.max(refMinLine, seenX - 2.4)))), tx = Math.max(centralDanger ? 2.4 : refMinLine, tx);
+        tx = line + (isSweeperCb ? -1.45 * flatTol : ballSideFb ? 0.5 * flatTol : 0), centralDanger ? tx = clamp4(Math.min(tx, Math.min(seenX, X) - 3.6), 2.4, Math.max(2.4, line - 2.2)) : cbSteppedOut && !p.wide && X < 52 && (tx = Math.min(tx, Math.max(refMinLine, Math.min(line - 3.8, seenX - 5.2)))), tx = Math.max(centralDanger ? 2.4 : refMinLine, tx);
       } else if (p.front) {
         let minFwd = sharedMidX + (X < 18 ? 7.6 : 8.6), maxFwd = Math.max(minFwd, Math.min(elasticFwdCap, gkHolding ? elasticFwdCap : Math.max(minFwd, X + 6.5)));
         tx = clamp4(sharedMidX + dna.bankSep + 0.5 + p.pref.xRun * 0.3, minFwd, maxFwd);
